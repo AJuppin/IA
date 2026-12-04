@@ -2,7 +2,9 @@ from pathlib import Path
 from openai import OpenAI
 import dotenv
 import os
+import time
 import tiktoken
+from transformers import AutoTokenizer
 
 
 dotenv.load_dotenv()
@@ -36,23 +38,44 @@ class ChatBot:
 
         response = self.llm.chat.completions.create(
             model='openai/gpt-oss-20b',
-            messages=self.messages)
+            messages=self.messages,
+            stream=True)
 
-        response_text = response.choices[0].message.content
+        response_text = ''
+        for chunk in response:
+            if chunk.choices:
+                delta = chunk.choices[0].delta.content
+                if delta:
+                    print(delta, end='', flush=True)
+                    response_text += delta
+                    time.sleep(0.05)
+            if chunk.usage:
+                self.total_tokens += chunk.usage.total_tokens
+                self.input_tokens += chunk.usage.prompt_tokens
+                self.output_tokens += chunk.usage.completion_tokens
+        print()
+
         self.messages.append({
             'role': 'assistant',
-                    'content': response_text
+            'content': response_text
         })
-
-        self.total_tokens += response.usage.total_tokens
-        self.input_tokens += response.usage.prompt_tokens
-        self.output_tokens += response.usage.completion_tokens
 
         return response_text
 
+        # response_text = response.choices[0].message.content
+        # self.messages.append({
+        #    'role': 'assistant',
+        #            'content': response_text
+        # })
+
+        # self.total_tokens += response.usage.total_tokens
+        # self.input_tokens += response.usage.prompt_tokens
+        # self.output_tokens += response.usage.completion_tokens
+
     def chat(self):
 
-        encoding = tiktoken.get_encoding('cl100k_base')
+        encoding = AutoTokenizer.from_pretrained(
+            'microsoft/Phi-3-mini-4k-instruct')
         while True:
 
             user_input = input(
@@ -64,16 +87,19 @@ class ChatBot:
 
             token_count = len(encoding.encode(user_input))
 
-            if token_count > 10:
+            if token_count > 50:
                 print('Your prompt exceeded the limit. Try a shorter one, please')
                 continue
 
-            bot_answer = self.bot(user_input)
-            print(bot_answer)
+            if self.total_tokens > 300:
+                print('Unfortunately, you exceeded the total token limit for today')
+                break
+
+            self.bot(user_input)
 
     def report(self):
-        for message in self.messages:
-            print(message)
+        # for message in self.messages:
+        #    print(message)
         print(f"Consumed Tokens: {self.total_tokens}")
         print(
             f'$ {(self.input_tokens * 0.05 + self.output_tokens * 0.08) / 1000000}')
