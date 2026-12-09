@@ -37,6 +37,10 @@ def bot(message):
                 'content': response_text
     })
 
+    # self.total_tokens += response.usage.total_tokens
+    # self.input_tokens += response.usage.prompt_tokens
+    # self.output_tokens += response.usage.completion_tokens
+
     return response_text
 
 
