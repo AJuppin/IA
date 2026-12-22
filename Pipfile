@@ -16,6 +16,8 @@ langchain-chroma = "*"
 langchain-groq = "*"
 langchain-tavily = "*"
 pydantic = "*"
+langgraph-checkpoint-postgres = "*"
+psycopg = {extras = ["binary"], version = "*"}
 
 [dev-packages]
 
