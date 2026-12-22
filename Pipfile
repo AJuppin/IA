@@ -15,6 +15,7 @@ langchain-huggingface = "*"
 langchain-chroma = "*"
 langchain-groq = "*"
 langchain-tavily = "*"
+pydantic = "*"
 
 [dev-packages]
 
