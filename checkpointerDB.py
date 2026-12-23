@@ -4,7 +4,7 @@ from langchain_core.messages import SystemMessage, HumanMessage, AIMessage
 from langchain.agents import create_agent
 import os
 from langgraph.checkpoint.postgres import PostgresSaver
-import uuid
+from langchain.agents.middleware import SummarizationMiddleware
 
 
 dotenv.load_dotenv()
@@ -21,11 +21,16 @@ class Agent:
             model=self.llm,
             tools=[],
             system_prompt='Give short answers',
-            checkpointer=checkpointer
+            checkpointer=checkpointer,
+            middleware=[SummarizationMiddleware(
+                model=self.llm,
+                trigger=("tokens", 100),
+                keep=("messages", 4)
+            )]
         )
 
     def chat__loop(self):
-        active_session = 'session_1'
+        active_session = 'session_3'
 
         while True:
 
@@ -50,7 +55,7 @@ class Agent:
             print(response['messages'][-1].content)
 
         config_history = {'configurable': {
-            'thread_id': 'session_1'
+            'thread_id': 'session_3'
         }}
 
         state = self.agent.get_state(config_history)
